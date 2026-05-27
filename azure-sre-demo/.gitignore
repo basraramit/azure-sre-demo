@@ -1,0 +1,7 @@
+target/
+*.class
+.terraform/
+*.tfstate
+*.tfstate.backup
+.terraform.lock.hcl
+*.log

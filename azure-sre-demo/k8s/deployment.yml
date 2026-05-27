@@ -1,0 +1,70 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: settlements-demo
+  namespace: settlements
+  labels:
+    app: settlements-demo
+spec:
+  replicas: 2
+  selector:
+        matchLabels:
+          app: settlements-demo
+  strategy:
+        type: RollingUpdate
+        rollingUpdate:
+          maxUnavailable: 0
+          maxSurge: 1
+  template:
+        metadata:
+          labels:
+            app: settlements-demo
+          annotations:
+            prometheus.io/scrape: "true"
+            prometheus.io/port: "8080"
+            prometheus.io/path: "/actuator/prometheus"
+        spec:
+          containers:
+            - name: settlements-demo
+              image: sredemoacrrb.azurecr.io/settlements-demo:latest
+              imagePullPolicy: Always
+              ports:
+                - containerPort: 8080
+              env:
+                - name: APP_ENV
+                  value: "production"
+                - name: APPLICATIONINSIGHTS_CONNECTION_STRING
+                  value: "284d6fd-b43f-44ca-a333-8a6bce8a5e72;IngestionEndpoint=https://canadaeast-0.in.applicationinsights.azure.com/;LiveEndpoint=https://canadaeast.livediagnostics.monitor.azure.com/;ApplicationId=82eef2a3-98bb-4464-8297-8dd8d822dd49"
+                - name: JAVA_OPTS
+                  value: >-
+                    -XX:+UseContainerSupport
+                    -XX:MaxRAMPercentage=75.0
+                    -XX:+ExitOnOutOfMemoryError
+              resources:
+                requests:
+                    cpu: "250m"
+                    memory: "256Mi"
+                limits:
+                    cpu: "500m"
+                    memory: "512Mi"
+
+              startupProbe:
+                httpGet:
+                    path: /actuator/health
+                    port: 8080
+                failureThreshold: 30
+                periodSeconds: 3
+              livenessProbe:
+                httpGet:
+                    path: /actuator/health/liveness
+                    port: 8080
+                failureThreshold: 3
+                periodSeconds: 10
+                timeoutSeconds: 5
+              readinessProbe:
+                httpGet:    
+                    path: /actuator/health/readiness
+                    port: 8080
+                failureThreshold: 3 
+                periodSeconds: 5    
+                timeoutSeconds: 3
